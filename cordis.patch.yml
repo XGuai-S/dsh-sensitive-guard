@@ -44,6 +44,9 @@
         perSessionStats: true
 
         # 图片
+        # 图片处理总开关：默认 false 关闭整条图片流水线（OCR/二维码/涂改/压缩），
+        # 含图片消息直通、图片不脱敏；同一条消息里的文字仍由 RPC 前置层脱敏。
+        imageProcessing: false
         maxImagesPerTurn: 3
         ocr: true
         ocrMode: local

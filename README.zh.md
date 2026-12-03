@@ -234,6 +234,7 @@ Windows 中文引擎对每个词都返回 `0.000` 置信度，无法用阈值判
 | `highRiskAlertAfter` | `6` | 连续高危告警阈值 |
 | `disabledRules` | `[]` | 禁用的规则 id |
 | `maxImagesPerTurn` | `3` | 图片数量告警阈值 |
+| `imageProcessing` | `false` | 图片处理总开关（OCR/二维码/涂改/压缩）；关闭时含图片消息直通、图片不脱敏 |
 | `ocr` | `true` | 图片分析总开关 |
 | `imageBackend` | `auto` | `auto` / `winrt` / `python` / `none` |
 | `pythonPath` | PATH 查找 | Python 解释器 |

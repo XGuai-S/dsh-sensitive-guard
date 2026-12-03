@@ -237,6 +237,7 @@ placeholder is never re-matched, so a value is replaced exactly once.
 | `highRiskAlertAfter` | `6` | Consecutive high-risk alert threshold |
 | `disabledRules` | `[]` | Rule ids to skip |
 | `maxImagesPerTurn` | `3` | Image count warning |
+| `imageProcessing` | `false` | Whole image pipeline switch (OCR/QR/redaction/compression); when off, image messages pass through unmodified |
 | `ocr` | `true` | Image analysis master switch |
 | `imageBackend` | `auto` | `auto` / `winrt` / `python` / `none` |
 | `pythonPath` | PATH lookup | Python interpreter |

@@ -158,6 +158,14 @@ export function resolveConfig(raw) {
 
     // --- 图片 / images ---
     maxImagesPerTurn: Number.isInteger(config.maxImagesPerTurn) && config.maxImagesPerTurn > 0 ? config.maxImagesPerTurn : 3,
+    // 图片处理总开关：控制 pre-step 是否对含图片消息做 OCR/二维码/涂改/压缩。
+    // 默认 false（关闭）——沿用 v1.7.3 起「含图片消息直通以保附件可发送」的实际
+    // 行为；显式设为 true 才运行整条图片流水线（改写图片消息可能破坏 DSH 附件
+    // 引用，见 docs/DESIGN.md 与 CHANGELOG v1.7.3）。
+    // Master switch for the whole image pipeline in pre-step. Default false keeps
+    // the v1.7.3 behaviour (image messages pass through so attachments keep
+    // working); opt in with true to run OCR/QR/redaction/compression.
+    imageProcessing: config.imageProcessing === true,
     ocr: config.ocr !== false,
     ocrMode: config.ocrMode === 'upstream' ? 'upstream' : 'local',
     imageBackend: ['auto', 'winrt', 'python', 'none'].includes(config.imageBackend) ? config.imageBackend : 'auto',
@@ -349,17 +357,18 @@ export function apply(ctx, rawConfig) {
       if (!config.maskUserMessages) return decision;
       if (decision?.kind !== 'enter' || !Array.isArray(decision.messages)) return decision;
 
-      // 含图片的消息完全直通 / Pass image-bearing messages through untouched.
-      // 实测：只要插件处理含 image block 的消息，GUI 就报「这个附件发不了」；
-      // 关闭插件即可发送。任何对 decision/messages 的重写（哪怕只是 map 生成新
-      // 数组、或 OCR 命中后 totals.changed 触发 {...decision, messages} 重建）都会
-      // 破坏附件的宿主引用。图片消息一律跳过脱敏/OCR/涂改，行为等同插件关闭，
-      // 保证附件原样送达。纯文本消息不受影响。
-      // Any rewrite of an image-bearing decision breaks DSH's attachment handle.
-      // Pass such messages straight through; text-only masking stays intact.
-      if (decision.messages.some((message) => Array.isArray(message?.content)
-        && message.content.some((block) => block?.type === 'image'))) {
-        logger.info('[user_input] 含图片消息直通，跳过脱敏/OCR，附件原样发送');
+      // 图片处理总开关 / Master switch for all image work.
+      // 默认 imageProcessing=false：含图片消息在 pre-step 直通，绝不改写
+      // decision/messages（任何重写都会破坏 DSH 附件引用，见 v1.7.3）；同一条
+      // 消息里的文字仍由 RPC 前置层脱敏（v1.7.4）。只有开启 imageProcessing=true
+      // 才继续走 OCR/二维码/涂改/压缩流水线（附件引用可能受影响）。
+      // Default false: image-bearing messages pass through untouched so DSH keeps
+      // their attachment handle; their text is masked later at the RPC pre-layer.
+      // Only with imageProcessing=true does the image pipeline run.
+      const hasImage = decision.messages.some((message) => Array.isArray(message?.content)
+        && message.content.some((block) => block?.type === 'image'));
+      if (hasImage && !config.imageProcessing) {
+        logger.info('[user_input] imageProcessing=false，含图片消息直通（附件保护），图片不脱敏；文字由RPC前置层脱敏');
         return decision;
       }
 
@@ -389,8 +398,9 @@ export function apply(ctx, rawConfig) {
       });
 
       // 图片分析：OCR 文本走同一套分级规则，命中行涂改。
+      // 仅在图片处理总开关开启时才执行（默认关闭，见 imageProcessing）。
       let finalMessages = scannedMessages;
-      if (config.ocr && ocrAvailable) {
+      if (hasImage && config.imageProcessing && config.ocr && ocrAvailable) {
         const analysis = await analyzeImages(decision.messages, {
           config,
           logger,
