@@ -66,7 +66,11 @@ export class GuardLogger {
       return;
     }
     const kinds = result.kinds && result.kinds.size > 0 ? [...result.kinds].join('/') : '-';
-    const counts = Object.entries(result.counts ?? {}).map(([p, c]) => `${p}×${c}`).join(' ');
+    // 截断 counts，避免高熵误报产生成百上千个占位符时日志行膨胀到数 MB。
+    const MAX_LOG_COUNTS = 50;
+    const countEntries = Object.entries(result.counts ?? {});
+    const shownCounts = countEntries.slice(0, MAX_LOG_COUNTS).map(([p, c]) => `${p}×${c}`).join(' ');
+    const counts = countEntries.length > MAX_LOG_COUNTS ? `${shownCounts} …(+${countEntries.length - MAX_LOG_COUNTS})` : shownCounts;
     this.line(`sensitive-guard [${source}] level=${result.level} 命中=${kinds}${counts ? ` ${counts}` : ''} hash=${digest}`);
   }
 

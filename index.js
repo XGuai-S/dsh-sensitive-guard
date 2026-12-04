@@ -591,7 +591,17 @@ export function apply(ctx, rawConfig) {
    */
   ctx.on('session/disposed', (session) => {
     try {
-      if (session?.id !== undefined) state.forget(session.id);
+      if (session?.id !== undefined) {
+        state.forget(session.id);
+        // 释放该会话的 registry + restoreStore。此前只清 state，sessionContexts
+        // 从不回收，长跑 Host 会为每个打开过的会话永久保留占位符注册表与还原表
+        // （本机实测已积 144 个会话未释放）。这是崩溃日志指向的内存增长点之一。
+        const entry = sessionContexts.get(session.id);
+        if (entry !== undefined) {
+          try { entry.restoreStore?.flush?.(); } catch { /* 落盘失败不影响清理 */ }
+          sessionContexts.delete(session.id);
+        }
+      }
     } catch {
       // 忽略。
     }

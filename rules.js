@@ -1200,6 +1200,14 @@ export function isHighEntropy(value) {
   // 这类有语义的标识符必须放行。
   // 代码标识符形态：可能带尾部 `()`、成员访问 `.`、或引号包裹（JSON 字段）。
   // 去掉这些外壳后若是 camelCase/snake_case 标识符，就是函数名/类名/字段名。
+  // JSON 里的值常被引号/逗号/冒号包裹（`"D:\\...\\x.py":`、`"<64hex>",`），
+  // 直接对整段做排除会因首尾标点而漏判。先剥掉首尾标点得到 core，再按 core
+  // 做路径与摘要排除——修复「带引号的 Windows 路径 / sha256 仍被当高熵」。
+  const core = value.replace(/^[\s"'`(\[{]+/, '').replace(/[\s"'`)\]},.;:]+$/, '');
+  if (core.length >= 16 && /^[0-9a-f]+$/i.test(core)) return false; // 纯十六进制哈希
+  if (/^[A-Za-z]:[\\/][^<>:"|?*\r\n]+$/.test(core)) return false;   // Windows 路径
+  if (/^\\\\[^<>:"|?*\r\n]+$/.test(core)) return false;             // UNC 路径
+  if (/^\/[A-Za-z0-9._~%+-]+(?:[\\/][A-Za-z0-9._~%+-]*)+$/.test(core)) return false; // 绝对路径
   const ident = value.replace(/["'`.();:]/g, '');
   if (/^[A-Za-z0-9_$]+$/.test(ident)
     && (/[a-z]{3,}/.test(ident) || /_[a-z]/.test(ident) || /_[A-Z]/.test(ident))) return false;

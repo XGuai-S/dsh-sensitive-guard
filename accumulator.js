@@ -12,6 +12,9 @@
 
 import { LEVELS } from './rules.js';
 
+/** 累加器 hits 上限：一个回合多次扫描合并时仍保持有界（仅影响日志明细，不影响脱敏文本）。 */
+const MAX_ACCUMULATED_HITS = 400;
+
 /**
  * 一次合并后的判定 / One merged verdict.
  */
@@ -40,7 +43,10 @@ export class ResultAccumulator {
       this.counts[placeholder] = (this.counts[placeholder] ?? 0) + count;
     }
     for (const kind of result.kinds ?? []) this.kinds.add(kind);
-    if (Array.isArray(result.hits)) this.hits.push(...result.hits);
+    if (Array.isArray(result.hits) && this.hits.length < MAX_ACCUMULATED_HITS) {
+      this.hits.push(...result.hits);
+      if (this.hits.length > MAX_ACCUMULATED_HITS) this.hits.length = MAX_ACCUMULATED_HITS;
+    }
     this.level = higherLevel(this.level, result.level);
     if (result.changed === true) this.changed = true;
     return this;

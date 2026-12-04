@@ -14,7 +14,25 @@
 
 ---
 
-## [Unreleased]
+## [1.7.17] - 2026-12-04
+
+### 修正
+
+- **长跑 Host 内存增长/OOM 治理**（对应崩溃日志 `host exited with 134` + `JavaScript heap out of memory`）：
+  - `session/disposed` 现在同时释放 `sessionContexts`（registry + restoreStore），此前只清 `SessionState`，会话上下文永不回收。
+  - restore store 增加条目上限（50000）并把「每条命中整表重写」改为 400ms 防抖落盘，新增 `flush()` 供会话销毁前落盘。
+  - 单次扫描的 `hits` 与 `counts` 设上限（各 200），超出汇总到「…」；结构化日志的 `counts` 最多列 50 项，杜绝多 MB 日志行。
+- **高熵误报**：`isHighEntropy` 先剥离首尾引号/标点再判定，修复「JSON 中带引号的 Windows 路径、sha256 等被当作密钥」。
+- **HTTP 前置拦截**：`replaceRequestBody` 改用 `Object.defineProperty` 设置 `readableEnded`，修复 `Cannot set property readableEnded of #<Readable>` 导致整条请求"原样放行"（未脱敏）的问题。
+- **结果累加器上限**：`ResultAccumulator` 合并多次扫描的 `hits` 设 400 上限，避免一个回合多消息时日志明细数组无界增长（仅影响日志明细，不影响脱敏文本）。
+
+### 测试
+
+- 新增 `test/memory-bounds.test.mjs`（高熵误排除、hits/日志上限）。
+
+### 配置
+
+- 插件自带 `cordis.patch.yml` 默认**关闭图片处理**：`imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages = false`，由插件自身控制；图片消息原样直通、不脱敏，启动不再探测 OCR。恢复图片脱敏时把对应开关改回 `true` 即可。
 
 ## [1.7.16] - 2026-12-03
 

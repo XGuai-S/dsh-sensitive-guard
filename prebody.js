@@ -342,8 +342,16 @@ export function replaceRequestBody(req, body) {
     consumed = true;
     yield body;
   };
-  req.readableEnded = false;
-  req.complete = false;
+  // `readableEnded` 在 Node 的 Readable/IncomingMessage 上是只有 getter 的访问器，
+  // 直接赋值会抛 “Cannot set property readableEnded of #<Readable> which has only a
+  // getter”，导致 HTTP 前置拦截整体失败并“原样放行”（等于不脱敏）。改用
+  // defineProperty 覆盖实例属性，失败再退回改内部状态。
+  try {
+    Object.defineProperty(req, 'readableEnded', { configurable: true, value: false, writable: true });
+  } catch {
+    try { if (req._readableState) req._readableState.endEmitted = false; } catch { /* 忽略 */ }
+  }
+  try { req.complete = false; } catch { /* 只读属性，忽略 */ }
 }
 
 /**

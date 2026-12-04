@@ -248,6 +248,8 @@ Windows 中文引擎对每个词都返回 `0.000` 置信度，无法用阈值判
 | `compressImages` | `true` | 压缩分辨率 |
 | `compressMaxDimension` | `2048` | 长边上限 |
 
+> 说明：插件自带 `cordis.patch.yml` 已默认把图片处理相关开关（`imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages`）设为 `false`，即默认不做图片脱敏；上表"默认"列为**代码级**默认值。
+
 ## URL 脱敏分级
 
 | 值 | 效果 |

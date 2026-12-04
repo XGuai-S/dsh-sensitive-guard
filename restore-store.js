@@ -12,6 +12,9 @@ const HOME = process.env.DSH_HOME || homedir();
 const STORE_ROOT = join(HOME, 'sensitive-guard', 'restore');
 /** 落盘失败时的退回目录（沙箱环境 .dsh 不可写时用临时目录）。 */
 const FALLBACK_ROOT = join(tmpdir(), 'dsh-sensitive-guard-restore');
+/** 上限与持久化节奏：避免长会话 restore 表无界增长与 O(n²) 全量重写。 */
+const MAX_RESTORE_ENTRIES = 50000;
+const PERSIST_DEBOUNCE_MS = 400;
 
 /** 按 session 取映射表 / get the per-session restore map. */
 export function createRestoreStore(sessionId = 'default') {
@@ -41,14 +44,35 @@ export function createRestoreStore(sessionId = 'default') {
     }
   };
 
+  let persistTimer = null;
+  let persistDirty = false;
+  const flushPersist = () => {
+    if (persistTimer !== null) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    if (!persistDirty) return;
+    persistDirty = false;
+    try { persist(); } catch { /* 落盘失败不影响还原表 */ }
+  };
+  const schedulePersist = () => {
+    persistDirty = true;
+    if (persistTimer !== null) return;
+    persistTimer = setTimeout(flushPersist, PERSIST_DEBOUNCE_MS);
+    if (typeof persistTimer.unref === 'function') persistTimer.unref();
+  };
+
   return {
     /** 记录 占位符→原文 / record a mapping. */
     record(placeholder, plaintext) {
       if (typeof placeholder !== 'string' || typeof plaintext !== 'string') return;
       if (map.has(placeholder)) return; // 同一占位符只记一次
+      if (map.size >= MAX_RESTORE_ENTRIES) return; // 上限，避免长会话无界增长
       map.set(placeholder, plaintext);
-      persist();
+      schedulePersist();
     },
+    /** 立即落盘 / Flush pending writes. */
+    flush: flushPersist,
     /** 还原一个或多个占位符 / restore placeholders. */
     restore(placeholders) {
       const out = {};

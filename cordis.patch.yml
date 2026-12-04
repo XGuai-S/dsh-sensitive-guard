@@ -27,10 +27,10 @@
         detectHighEntropy: false
         detectAddresses: true
         detectMedical: true
-        detectQr: true
+        detectQr: false
         detectBase64: false
         detectBypass: true
-        markBinary: true
+        markBinary: false
         maskDbCredentials: true
         maskPublicKeys: false
 
@@ -44,20 +44,23 @@
         perSessionStats: true
 
         # 图片
-        # 图片处理总开关：默认 false 关闭整条图片流水线（OCR/二维码/涂改/压缩），
-        # 含图片消息直通、图片不脱敏；同一条消息里的文字仍由 RPC 前置层脱敏。
+        # 图片处理总开关由本插件控制：false = 关闭整条图片流水线
+        # （OCR / 二维码 / 涂改 / 压缩 / 二进制标记全部跳过），含图片消息原样直通、
+        # 图片不脱敏；同一条消息里的文字仍由 RPC 前置层脱敏。
+        # 需要恢复图片脱敏时，把 imageProcessing 及下面 ocr/redactImages/
+        # compressImages/detectQr/markBinary 改回 true 即可。
         imageProcessing: false
         maxImagesPerTurn: 3
-        ocr: true
+        ocr: false
         ocrMode: local
         imageBackend: auto
         ocrLanguage: zh-Hans-CN
         tesseractLanguage: chi_sim+eng
         ocrTimeoutMs: 20000
         ocrMaxImagesPerTurn: 3
-        redactImages: true
+        redactImages: false
         redactColor: '#000000'
-        compressImages: true
+        compressImages: false
         compressMaxDimension: 2048
 
         # 会话临时白名单（误判内容，当前会话不再脱敏）

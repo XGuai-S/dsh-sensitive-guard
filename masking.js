@@ -51,6 +51,13 @@ import {
 const MAX_REGISTRY_ENTRIES = 4096;
 const MAX_NUMBERED_PER_CATEGORY = 64;
 
+/** 单次扫描记录的命中上限：高熵误报可能成百上千，超出后不再逐条记录。 */
+const MAX_HITS_PER_SCAN = 200;
+/** counts 保留的不同占位符键上限，超出部分汇总到「…」，避免对象无界膨胀。 */
+const MAX_COUNTS_KEYS = 200;
+/** 结构化日志里最多列出的 counts 项数。 */
+const MAX_LOG_COUNTS = 50;
+
 /** 摘要后缀占位符 / Digest-suffixed placeholder. */
 function digestPlaceholder(category, digest) {
   return category.replace('}}', `~${digest.slice(0, 4)}}}`);
@@ -193,7 +200,8 @@ export function scanText(text, rules, context) {
       merged.counts[placeholder] = (merged.counts[placeholder] ?? 0) + count;
     }
     for (const kind of result.kinds) merged.kinds.add(kind);
-    merged.hits.push(...result.hits);
+    if (merged.hits.length < MAX_HITS_PER_SCAN) merged.hits.push(...result.hits);
+    if (merged.hits.length > MAX_HITS_PER_SCAN) merged.hits.length = MAX_HITS_PER_SCAN;
     if (result.level === LEVELS.block) merged.level = LEVELS.block;
     else if (result.level === LEVELS.mask && merged.level === LEVELS.pass) merged.level = LEVELS.mask;
   }
@@ -213,6 +221,7 @@ function scanChunk(text, rules, context) {
   const hits = [];
   let level = LEVELS.pass;
   let changed = false;
+  let countKeys = 0;
 
   const disabled = context.disabledRules ?? context.config?.disabledRulesSet;
   const whitelist = context.config?.whitelist;
@@ -261,15 +270,25 @@ function scanChunk(text, rules, context) {
       // 可逆脱敏：仅当开关开启时记录 占位符→原文（0600 落盘，原文只存本机）。
       if (context.restoreStore) context.restoreStore.record(placeholder, value);
 
-      counts[placeholder] = (counts[placeholder] ?? 0) + 1;
+      if (counts[placeholder] !== undefined) {
+        counts[placeholder] += 1;
+      } else if (countKeys < MAX_COUNTS_KEYS) {
+        counts[placeholder] = 1;
+        countKeys += 1;
+      } else {
+        // 唯一占位符过多（高熵误报常见）：不再新增键，汇总到「…」，封住内存增长。
+        counts['…'] = (counts['…'] ?? 0) + 1;
+      }
       kinds.add(rule.kind ?? '其他');
-      hits.push({
-        ruleId: rule.id,
-        kind: rule.kind ?? '其他',
-        level: rule.level,
-        placeholder,
-        preview: maskPreview(valueBody),
-      });
+      if (hits.length < MAX_HITS_PER_SCAN) {
+        hits.push({
+          ruleId: rule.id,
+          kind: rule.kind ?? '其他',
+          level: rule.level,
+          placeholder,
+          preview: maskPreview(valueBody),
+        });
+      }
       changed = true;
 
       if (rule.level === LEVELS.block) level = LEVELS.block;
@@ -582,7 +601,9 @@ export function auditRequest(options, rules, context) {
 export function structuredLog(result, source, digest) {
   const kinds = result.kinds && result.kinds.size > 0 ? [...result.kinds].join('/') : '-';
   const top = result.hits?.[0];
-  const counts = Object.entries(result.counts ?? {}).map(([p, c]) => `${p}×${c}`).join(' ');
+  const countEntries = Object.entries(result.counts ?? {});
+  const shownCounts = countEntries.slice(0, MAX_LOG_COUNTS).map(([p, c]) => `${p}×${c}`).join(' ');
+  const counts = countEntries.length > MAX_LOG_COUNTS ? `${shownCounts} …(+${countEntries.length - MAX_LOG_COUNTS})` : shownCounts;
   return JSON.stringify({
     time: new Date().toISOString(),
     source,

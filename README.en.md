@@ -251,6 +251,8 @@ placeholder is never re-matched, so a value is replaced exactly once.
 | `compressImages` | `true` | Downscale |
 | `compressMaxDimension` | `2048` | Long-edge cap |
 
+> Note: the bundled `cordis.patch.yml` already sets the image switches (`imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages`) to `false`, i.e. no image masking by default; the "Default" column above reflects the code-level defaults.
+
 ## URL masking levels
 
 | Value | Effect |
