@@ -28,6 +28,19 @@ import {
 } from './rules.js';
 
 /**
+ * 合并两个判定等级，保留较高者 / Merge two levels, keep the higher one.
+ *
+ * 顺序 BLOCK > MASK > PASS。此前 scanText / scanDeep / scanValue / scanContent /
+ * auditRequest 中共有 6 处重复的 `if (next===block) … else if (next===mask …)`
+ * 内联判断，现收敛到这一处，避免多处逻辑漂移（行为完全等价）。
+ */
+function raiseLevel(current, next) {
+  if (next === LEVELS.block) return LEVELS.block;
+  if (next === LEVELS.mask && current === LEVELS.pass) return LEVELS.mask;
+  return current;
+}
+
+/**
  * 注册表上限 / Registry bounds.
  *
  * `MAX_REGISTRY_ENTRIES` 是**全部类别**的条目总数上限。早先的实现一旦写满就直接
@@ -200,10 +213,8 @@ export function scanText(text, rules, context) {
       merged.counts[placeholder] = (merged.counts[placeholder] ?? 0) + count;
     }
     for (const kind of result.kinds) merged.kinds.add(kind);
-    if (merged.hits.length < MAX_HITS_PER_SCAN) merged.hits.push(...result.hits);
-    if (merged.hits.length > MAX_HITS_PER_SCAN) merged.hits.length = MAX_HITS_PER_SCAN;
-    if (result.level === LEVELS.block) merged.level = LEVELS.block;
-    else if (result.level === LEVELS.mask && merged.level === LEVELS.pass) merged.level = LEVELS.mask;
+    if (merged.hits.length < MAX_HITS_PER_SCAN) merged.hits.push(...result.hits.slice(0, MAX_HITS_PER_SCAN - merged.hits.length));
+    merged.level = raiseLevel(merged.level, result.level);
   }
   // 分片替换若漏掉了跨越边界的值，用整体扫描的结论兜底。
   if (merged.level === LEVELS.pass) return probe;
@@ -291,8 +302,7 @@ function scanChunk(text, rules, context) {
       }
       changed = true;
 
-      if (rule.level === LEVELS.block) level = LEVELS.block;
-      else if (rule.level === LEVELS.mask && level === LEVELS.pass) level = LEVELS.mask;
+      level = raiseLevel(level, rule.level);
 
       if (rule.keepGroup !== undefined) {
         return `${args[rule.keepGroup]}${placeholder}`;
@@ -327,8 +337,7 @@ export function scanDeep(text, rules, context, depth = 0) {
     }
     for (const kind of result.kinds) kinds.add(kind);
     hits.push(...result.hits);
-    if (result.level === LEVELS.block) level = LEVELS.block;
-    else if (result.level === LEVELS.mask && level === LEVELS.pass) level = LEVELS.mask;
+    level = raiseLevel(level, result.level);
   };
 
   // 一层 base64：解码后若命中，整串替换。
@@ -410,8 +419,7 @@ export function scanValue(value, rules, context, depth = 0) {
       }
       for (const kind of result.kinds) kinds.add(kind);
       hits.push(...result.hits);
-      if (result.level === LEVELS.block) level = LEVELS.block;
-      else if (result.level === LEVELS.mask && level === LEVELS.pass) level = LEVELS.mask;
+      level = raiseLevel(level, result.level);
       return result.value;
     });
     return { value: changed ? next : value, level, counts, kinds, hits, changed };
@@ -431,8 +439,7 @@ export function scanValue(value, rules, context, depth = 0) {
       }
       for (const kind of result.kinds) kinds.add(kind);
       hits.push(...result.hits);
-      if (result.level === LEVELS.block) level = LEVELS.block;
-      else if (result.level === LEVELS.mask && level === LEVELS.pass) level = LEVELS.mask;
+      level = raiseLevel(level, result.level);
       next[key] = result.value;
     }
     return { value: changed ? next : value, level, counts, kinds, hits, changed };
@@ -547,8 +554,7 @@ export function scanContent(content, rules, context) {
     }
     for (const kind of result.kinds) kinds.add(kind);
     hits.push(...result.hits);
-    if (result.level === LEVELS.block) level = LEVELS.block;
-    else if (result.level === LEVELS.mask && level === LEVELS.pass) level = LEVELS.mask;
+    level = raiseLevel(level, result.level);
     return { ...block, text: result.content };
   });
   return { content: changed ? next : content, level, counts, kinds, hits, changed };
@@ -571,8 +577,7 @@ export function auditRequest(options, rules, context) {
     }
     for (const kind of result.kinds) kinds.add(kind);
     hits.push(...result.hits);
-    if (result.level === LEVELS.block) level = LEVELS.block;
-    else if (result.level === LEVELS.mask && level === LEVELS.pass) level = LEVELS.mask;
+    level = raiseLevel(level, result.level);
   };
 
   if (typeof options?.system === 'string') absorb(scanText(options.system, rules, context));

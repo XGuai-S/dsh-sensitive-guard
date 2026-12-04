@@ -14,6 +14,14 @@
 
 ---
 
+## [1.7.18] - 2026-12-04
+
+### 重构
+
+- `masking.js`：把分散在 `scanText / scanDeep / scanValue / scanContent / auditRequest` 中重复 6 处的「BLOCK>MASK>PASS 取较高级别」内联 if/else，收敛为单一 `raiseLevel()` 辅助函数（行为完全等价，避免逻辑漂移）。
+- `masking.js`：`scanText` 长文本分片合并的 `hits` 上限由「push 后截断」两行合并为一行 `slice` 写法。
+- 纯内部重构，无对外行为变化。
+
 ## [1.7.17] - 2026-12-04
 
 ### 修正
