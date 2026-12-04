@@ -220,8 +220,10 @@ placeholder is never re-matched, so a value is replaced exactly once.
 | `blockOnRisk` | `high` | Trigger level for strict mode |
 | `maskUserMessages` | `true` | Mask user input |
 | `maskToolResults` | `true` | Mask tool output |
-| `maskResponses` | `true` | Mask model output |
+| `maskResponses` | `false` | Mask model output (off by default: egress masked, replies untouched) |
 | `auditRequests` | `true` | Audit the outgoing request |
+| `auditMaxMessages` | `8` | Audit only the latest N messages (`0` = all) |
+| `placeholderStyle` | `stars` | Placeholder style: `category` = semantic placeholders, `stars` = uniform `*****` (bundle patch defaults to `stars`) |
 | `detectHighEntropy` | `true` | Entropy fallback |
 | `detectAddresses` | `true` | Address detection |
 | `detectMedical` | `true` | Medical record detection |

@@ -217,8 +217,10 @@ Windows 中文引擎对每个词都返回 `0.000` 置信度，无法用阈值判
 | `blockOnRisk` | `high` | 严格模式的触发等级 |
 | `maskUserMessages` | `true` | 脱敏用户输入 |
 | `maskToolResults` | `true` | 脱敏工具输出 |
-| `maskResponses` | `true` | 脱敏模型返回 |
+| `maskResponses` | `false` | 脱敏模型返回（默认关：只脱出站，不脱模型回复） |
 | `auditRequests` | `true` | 审计即将发出的请求 |
+| `auditMaxMessages` | `8` | 请求审计只扫最近 N 条（`0`=全量） |
+| `placeholderStyle` | `stars` | 占位符样式：`category`=语义占位符、`stars`=统一 `*****`（插件 patch 默认 `stars`） |
 | `detectHighEntropy` | `true` | 高熵兜底识别 |
 | `detectAddresses` | `true` | 住址识别 |
 | `detectMedical` | `true` | 病历识别 |
