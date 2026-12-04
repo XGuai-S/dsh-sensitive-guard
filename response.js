@@ -25,7 +25,7 @@
  * 本插件保证的是「进入会话日志与后续请求的内容」已处理。
  */
 
-import { runSanitize, scanText } from './masking.js';
+import { runSanitize, scanText, tryDecodeBase64 } from './masking.js';
 import { LEVELS } from './rules.js';
 
 /**
@@ -92,19 +92,8 @@ export function maskBase64Payloads(text, rules, context) {
   let hit = false;
   let level = LEVELS.pass;
   const next = text.replace(/[A-Za-z0-9+/]{24,}={0,2}/g, (run) => {
-    let decoded;
-    try {
-      decoded = Buffer.from(run, 'base64').toString('utf8');
-    } catch {
-      return run;
-    }
-    // 回编码校验：不是合法 base64 的串（例如恰好长度够的普通标识符）在这里
-    // 被排除，与 `scanDeep` 的判定保持一致。
-    // Round-trip check, matching `scanDeep`: a run that is not really base64 is
-    // skipped instead of being decoded into mojibake and misjudged.
-    if (Buffer.from(decoded, 'utf8').toString('base64').replace(/=+$/, '') !== run.replace(/=+$/, '')) return run;
-    if (!decoded || /[\u0000-\u0008\u000e-\u001f]/.test(decoded)) return run;
-    if (!/[\x20-\x7e\u4e00-\u9fff]{8,}/.test(decoded)) return run;
+    const decoded = tryDecodeBase64(run);
+    if (decoded === undefined) return run;
     const inner = scanText(decoded, rules, context);
     if (inner.level === LEVELS.pass) return run;
     hit = true;

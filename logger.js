@@ -9,7 +9,7 @@
  * "scan, then act" instead of "scan, then format a log line".
  */
 
-import { structuredLog, inputHash } from './masking.js';
+import { structuredLog, inputHash, formatCounts } from './masking.js';
 import { LEVELS, HIGH_RISK_KINDS } from './rules.js';
 
 /**
@@ -66,11 +66,8 @@ export class GuardLogger {
       return;
     }
     const kinds = result.kinds && result.kinds.size > 0 ? [...result.kinds].join('/') : '-';
-    // 截断 counts，避免高熵误报产生成百上千个占位符时日志行膨胀到数 MB。
-    const MAX_LOG_COUNTS = 50;
-    const countEntries = Object.entries(result.counts ?? {});
-    const shownCounts = countEntries.slice(0, MAX_LOG_COUNTS).map(([p, c]) => `${p}×${c}`).join(' ');
-    const counts = countEntries.length > MAX_LOG_COUNTS ? `${shownCounts} …(+${countEntries.length - MAX_LOG_COUNTS})` : shownCounts;
+    // 截断 counts（与 structuredLog 共用 formatCounts），避免日志行膨胀到数 MB。
+    const counts = formatCounts(result.counts);
     this.line(`sensitive-guard [${source}] level=${result.level} 命中=${kinds}${counts ? ` ${counts}` : ''} hash=${digest}`);
   }
 

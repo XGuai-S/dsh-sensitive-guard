@@ -233,6 +233,7 @@ function scanChunk(text, rules, context) {
   let level = LEVELS.pass;
   let changed = false;
   let countKeys = 0;
+  const starsStyle = context.config?.placeholderStyle === 'stars';
 
   const disabled = context.disabledRules ?? context.config?.disabledRulesSet;
   const whitelist = context.config?.whitelist;
@@ -281,7 +282,7 @@ function scanChunk(text, rules, context) {
       // 可逆脱敏：仅当开关开启时记录 占位符→原文（0600 落盘，原文只存本机）。
       if (context.restoreStore) context.restoreStore.record(placeholder, value);
       // 输出令牌：category=语义占位符 {{XXX}}；stars=统一 *****（给中转/厂商看）。
-      const token = context.config?.placeholderStyle === 'stars' ? '*****' : placeholder;
+      const token = starsStyle ? '*****' : placeholder;
 
       if (counts[placeholder] !== undefined) {
         counts[placeholder] += 1;
@@ -352,18 +353,8 @@ export function scanDeep(text, rules, context, depth = 0) {
   // decode is not itself suspicious, or ordinary text payloads would be masked.
   if (context.config?.detectBase64 === true) {
     merged = merged.replace(/[A-Za-z0-9+/]{24,}={0,2}/g, (run) => {
-      let decoded;
-      try {
-        decoded = Buffer.from(run, 'base64').toString('utf8');
-      } catch {
-        return run;
-      }
-      // 回编码校验：不是合法 base64 的串会在这里被排除。
-      // Round-trip check rejects anything that was not really base64.
-      if (Buffer.from(decoded, 'utf8').toString('base64').replace(/=+$/, '') !== run.replace(/=+$/, '')) return run;
-      // 解码结果必须可打印，否则这不是文本载荷。
-      if (!decoded || /[\u0000-\u0008\u000e-\u001f]/.test(decoded)) return run;
-      if (!/[\x20-\x7e\u4e00-\u9fff]{8,}/.test(decoded)) return run;
+      const decoded = tryDecodeBase64(run);
+      if (decoded === undefined) return run;
       const inner = scanDeep(decoded, rules, context, depth + 1);
       if (inner.level === LEVELS.pass) return run;
       absorb(inner);
@@ -598,6 +589,37 @@ export function auditRequest(options, rules, context) {
 }
 
 /**
+ * 把 counts 渲染成一行 / Render counts to a single line.
+ * 最多列 `MAX_LOG_COUNTS` 项，超出以「…(+n)」收尾，避免日志行膨胀到数 MB。
+ * 由 `structuredLog` 与 `logger.report` 共用，避免两处截断逻辑漂移。
+ */
+export function formatCounts(counts) {
+  const entries = Object.entries(counts ?? {});
+  const shown = entries.slice(0, MAX_LOG_COUNTS).map(([p, c]) => `${p}×${c}`).join(' ');
+  return entries.length > MAX_LOG_COUNTS ? `${shown} …(+${entries.length - MAX_LOG_COUNTS})` : shown;
+}
+
+/**
+ * 尝试把一段疑似 base64 解成可打印文本 / Decode a base64 run to printable text.
+ * 不是合法 base64、回编码不一致、或解码结果不可打印时返回 `undefined`。
+ * 由 `scanDeep` 与 `response.maskBase64Payloads` 共用，避免两处判定漂移。
+ */
+export function tryDecodeBase64(run) {
+  let decoded;
+  try {
+    decoded = Buffer.from(run, 'base64').toString('utf8');
+  } catch {
+    return undefined;
+  }
+  // 回编码校验：不是合法 base64 的串在这里排除。
+  if (Buffer.from(decoded, 'utf8').toString('base64').replace(/=+$/, '') !== run.replace(/=+$/, '')) return undefined;
+  // 解码结果必须可打印，否则不是文本载荷。
+  if (!decoded || /[\u0000-\u0008\u000e-\u001f]/.test(decoded)) return undefined;
+  if (!/[\x20-\x7e\u4e00-\u9fff]{8,}/.test(decoded)) return undefined;
+  return decoded;
+}
+
+/**
  * 构建结构化日志行 / Build one structured log line.
  *
  * 固定字段：time、source、level、hitType、hitText、ruleId、inputHash。
@@ -608,9 +630,7 @@ export function auditRequest(options, rules, context) {
 export function structuredLog(result, source, digest) {
   const kinds = result.kinds && result.kinds.size > 0 ? [...result.kinds].join('/') : '-';
   const top = result.hits?.[0];
-  const countEntries = Object.entries(result.counts ?? {});
-  const shownCounts = countEntries.slice(0, MAX_LOG_COUNTS).map(([p, c]) => `${p}×${c}`).join(' ');
-  const counts = countEntries.length > MAX_LOG_COUNTS ? `${shownCounts} …(+${countEntries.length - MAX_LOG_COUNTS})` : shownCounts;
+  const counts = formatCounts(result.counts);
   return JSON.stringify({
     time: new Date().toISOString(),
     source,

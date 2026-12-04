@@ -14,6 +14,14 @@
 
 ---
 
+## [1.7.20] - 2026-12-04
+
+### 重构
+
+- `masking.js` 抽出两个共用工具函数：`formatCounts`（供 `structuredLog` 与 `logger.report` 共用，合并原本两处重复的 counts 截断）与 `tryDecodeBase64`（供 `scanDeep` 与 `response.maskBase64Payloads` 共用，合并原本两处重复的 base64 解码校验）。
+- `scanChunk`：把 `placeholderStyle==='stars'` 判断提到替换回调外，避免每次命中重复取值。
+- 纯内部重构，行为不变。
+
 ## [1.7.19] - 2026-12-04
 
 ### 新增
