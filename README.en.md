@@ -125,6 +125,8 @@ config:
 
 ## Images
 
+> ⚠️ **Image/OCR temporarily unavailable (disabled)**: the bundled `cordis.patch.yml` sets `imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages` all to `false`. **No image processing happens now** — images pass through untouched (no OCR, redaction, or scaling) so attachments always send. The steps below describe behaviour **once the feature is available and enabled**; it is currently disabled.
+
 1. EXIF (GPS, capture time, device model, serial) is removed before upload by
    `dsh-attachment-local` at admission.
 2. Local OCR reads text inside the picture; the result goes through the same rules.
@@ -253,7 +255,7 @@ placeholder is never re-matched, so a value is replaced exactly once.
 | `compressImages` | `true` | Downscale |
 | `compressMaxDimension` | `2048` | Long-edge cap |
 
-> Note: the bundled `cordis.patch.yml` already sets the image switches (`imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages`) to `false`, i.e. no image masking by default; the "Default" column above reflects the code-level defaults.
+> Note: the bundled `cordis.patch.yml` already sets the image switches (`imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages`) to `false`, i.e. image processing is **temporarily disabled**; the "Default" column above reflects the code-level defaults.
 
 ## URL masking levels
 

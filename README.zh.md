@@ -131,6 +131,8 @@ config:
 
 ## 图片处理
 
+> ⚠️ **图片/OCR 暂时不可用（已关闭）**：插件自带 `cordis.patch.yml` 已把 `imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages` 全部设为 `false`。目前**不做任何图片处理**——图片原样直通、不 OCR、不涂改、不压缩，保证附件可发送。下面描述的是**该功能可用并开启后**的行为，当前暂时不生效。
+
 1. 上传前清除 EXIF（GPS、拍摄时间、设备型号、序列号）——由 `dsh-attachment-local`
    在入库时完成。
 2. 本地 OCR 识别画面文字，结果走同一套脱敏规则。
@@ -250,7 +252,7 @@ Windows 中文引擎对每个词都返回 `0.000` 置信度，无法用阈值判
 | `compressImages` | `true` | 压缩分辨率 |
 | `compressMaxDimension` | `2048` | 长边上限 |
 
-> 说明：插件自带 `cordis.patch.yml` 已默认把图片处理相关开关（`imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages`）设为 `false`，即默认不做图片脱敏；上表"默认"列为**代码级**默认值。
+> 说明：插件自带 `cordis.patch.yml` 已把图片处理相关开关（`imageProcessing / ocr / detectQr / markBinary / redactImages / compressImages`）设为 `false`，即图片处理**暂时关闭**、不做图片脱敏；上表"默认"列为**代码级**默认值。
 
 ## URL 脱敏分级
 

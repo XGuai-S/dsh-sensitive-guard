@@ -25,6 +25,7 @@
 
 - README（zh/en）配置表补充 `placeholderStyle`、`auditMaxMessages`，并修正 `maskResponses` 默认值为 `false`。
 - `market/index.json` 与 `market/install.html` 版本升到 1.7.21（指向 commit `63a325a`）。
+- README（zh/en）「图片处理」段与功能表、`package.json`/`market` 描述明确标注**图片/OCR 暂时不可用（已关闭）**。
 
 ## [1.7.20] - 2026-12-04
 
