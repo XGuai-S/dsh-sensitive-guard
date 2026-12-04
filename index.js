@@ -155,6 +155,9 @@ export function resolveConfig(raw) {
     logFormat: config.logFormat === 'text' ? 'text' : 'json',
     highRiskAlertAfter: Number.isInteger(config.highRiskAlertAfter) && config.highRiskAlertAfter > 0 ? config.highRiskAlertAfter : 6,
     perSessionStats: config.perSessionStats !== false,
+    // 脱敏占位符样式：'category' = 语义占位符 {{PHONE_NO}}（默认，可区分/可逆）；
+    // 'stars' = 统一显示 *****（让中转/厂商只看到星号，不暴露敏感类型）。
+    placeholderStyle: config.placeholderStyle === 'stars' ? 'stars' : 'category',
 
     // --- 图片 / images ---
     maxImagesPerTurn: Number.isInteger(config.maxImagesPerTurn) && config.maxImagesPerTurn > 0 ? config.maxImagesPerTurn : 3,

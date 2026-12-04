@@ -14,6 +14,10 @@
         diagnoseTransport: true
         blockBypass: true
 
+        # 脱敏占位符样式：category=语义占位符 {{PHONE_NO}}（可区分/可逆）；
+        # stars=统一显示 *****（让中转/厂商侧只看到五个星号，不暴露敏感类型）。
+        placeholderStyle: stars
+
         # 双向扫描
         maskUserMessages: true
         maskToolResults: true

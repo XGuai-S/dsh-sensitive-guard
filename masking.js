@@ -280,6 +280,8 @@ function scanChunk(text, rules, context) {
 
       // 可逆脱敏：仅当开关开启时记录 占位符→原文（0600 落盘，原文只存本机）。
       if (context.restoreStore) context.restoreStore.record(placeholder, value);
+      // 输出令牌：category=语义占位符 {{XXX}}；stars=统一 *****（给中转/厂商看）。
+      const token = context.config?.placeholderStyle === 'stars' ? '*****' : placeholder;
 
       if (counts[placeholder] !== undefined) {
         counts[placeholder] += 1;
@@ -305,9 +307,9 @@ function scanChunk(text, rules, context) {
       level = raiseLevel(level, rule.level);
 
       if (rule.keepGroup !== undefined) {
-        return `${args[rule.keepGroup]}${placeholder}`;
+        return `${args[rule.keepGroup]}${token}`;
       }
-      return placeholder;
+      return token;
     });
   }
 
@@ -365,7 +367,7 @@ export function scanDeep(text, rules, context, depth = 0) {
       const inner = scanDeep(decoded, rules, context, depth + 1);
       if (inner.level === LEVELS.pass) return run;
       absorb(inner);
-      return '{{SECRET_TOKEN}}';
+      return context.config?.placeholderStyle === 'stars' ? '*****' : '{{SECRET_TOKEN}}';
     });
   }
 

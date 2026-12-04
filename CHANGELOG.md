@@ -14,6 +14,15 @@
 
 ---
 
+## [1.7.19] - 2026-12-04
+
+### 新增
+
+- **`placeholderStyle` 占位符样式**：`category`（默认，语义占位符 `{{PHONE_NO}}`，可区分、可逆还原）或 `stars`（统一显示 `*****`，让中转/厂商侧只看到五个星号、不暴露敏感类型）。插件自带 `cordis.patch.yml` 设为 `stars`。
+- 覆盖普通规则替换、base64 递归替换（`scanDeep`）、响应侧 base64 替换（`maskBase64Payloads`）三处输出。
+- 注意：`stars` 模式下不同敏感值都显示为 `*****`，彼此不再区分，`/sensitive_restore` 也因正文无占位符而失去实用意义；需要保留这两项时切回 `category`。
+- 新增 `test/placeholder-style.test.mjs`。
+
 ## [1.7.18] - 2026-12-04
 
 ### 重构

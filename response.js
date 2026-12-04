@@ -110,7 +110,7 @@ export function maskBase64Payloads(text, rules, context) {
     hit = true;
     if (inner.level === LEVELS.block) level = LEVELS.block;
     else if (level === LEVELS.pass) level = LEVELS.mask;
-    return '{{SECRET_TOKEN}}';
+    return context?.config?.placeholderStyle === 'stars' ? '*****' : '{{SECRET_TOKEN}}';
   });
   return { text: next, level, hit };
 }
