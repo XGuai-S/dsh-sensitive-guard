@@ -126,6 +126,8 @@ export function resolveConfig(raw) {
     maskResponses: config.maskResponses === true,
     maskSubagentReturns: config.maskSubagentReturns !== false,
     auditRequests: config.auditRequests !== false,
+    // 请求审计只扫最近 N 条消息（0=全量），避免每轮对整段历史重复全扫。
+    auditMaxMessages: Number.isInteger(config.auditMaxMessages) && config.auditMaxMessages >= 0 ? config.auditMaxMessages : 8,
     // 可逆脱敏：默认关闭，开启后占位符→原文映射 0600 落盘，可经工具还原。
     // 可逆脱敏：默认开启（用户选用方案 B）。YAML 字符串与布尔都接受。
     reversible: config.reversible !== false && config.reversible !== 'false',

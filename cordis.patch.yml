@@ -24,6 +24,8 @@
         maskResponses: false
         maskSubagentReturns: true
         auditRequests: true
+        # 请求审计只扫最近 N 条消息（0=全量），降低每轮对整段历史的重扫开销
+        auditMaxMessages: 8
         # 可逆脱敏：占位符→原文 0600 落盘本机
         reversible: true
 

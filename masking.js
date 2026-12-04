@@ -574,7 +574,14 @@ export function auditRequest(options, rules, context) {
   };
 
   if (typeof options?.system === 'string') absorb(scanText(options.system, rules, context));
-  for (const message of options?.messages ?? []) {
+  // 只审计最近若干条消息：更早的消息在入库 / 工具结果阶段已经扫描并脱敏过，
+  // 每轮对整段历史重复全扫是 O(history) 的纯开销。auditMaxMessages=0 时审计全部。
+  // Only audit the most recent messages; older ones were already scanned at
+  // ingress. Set auditMaxMessages=0 to audit the whole history again.
+  const maxMessages = Number.isInteger(context?.config?.auditMaxMessages) ? context.config.auditMaxMessages : 8;
+  const allMessages = options?.messages ?? [];
+  const messages = maxMessages > 0 ? allMessages.slice(-maxMessages) : allMessages;
+  for (const message of messages) {
     if (typeof message?.content === 'string') {
       absorb(scanText(message.content, rules, context));
       continue;
