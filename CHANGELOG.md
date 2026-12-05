@@ -25,6 +25,7 @@
   - RPC 前置层 `interceptPayload` 每次都遍历整个 payload 找附件/image → 现图片关闭时跳过该遍历（文本脱敏与附件保真不受影响）。
 - 新增导出 `isImageFeatureEnabled(config)` 作为图片功能的唯一判定。
 - 新增 `test/image-off.test.mjs`（判定 / 不数图 / 跳过附件遍历 / 不打图文日志）。
+- `market/index.json`、`market/install.html`、`market/HOWTO.md` 同步到 1.7.22（commit `63a6319`）。
 
 ## [1.7.21] - 2026-12-04
 

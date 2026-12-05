@@ -29,7 +29,7 @@
 索引里的版本指向精确 commit：
 
 ```
-git+https://github.com/XGuai-S/dsh-sensitive-guard.git#203cbdff9fa809c0fe5adff27da283dc09fa486d
+git+https://github.com/XGuai-S/dsh-sensitive-guard.git#63a6319c5c7748b97f721b12eb21a9af984ac1b2
 ```
 
 ## 使用它（三种方式）
@@ -53,7 +53,7 @@ dsh plugin --profile <name> add dsh-sensitive-guard
 或固定到本索引指向的版本：
 
 ```sh
-dsh plugin --profile <name> add github:XGuai-S/dsh-sensitive-guard#203cbdff9fa809c0fe5adff27da283dc09fa486d
+dsh plugin --profile <name> add github:XGuai-S/dsh-sensitive-guard#63a6319c5c7748b97f721b12eb21a9af984ac1b2
 ```
 
 ### 3. 通过 API / 工具
