@@ -589,7 +589,8 @@ export function auditRequest(options, rules, context) {
     for (const block of message?.content ?? []) {
       if (block?.type === 'text') absorb(scanText(block.text, rules, context));
       else if (block?.type === 'tool-call') absorb(scanText(block.arguments, rules, context));
-      else if (block?.type === 'image') images += 1;
+      // 图片功能关闭时不数图片（零图片感知）；开启时才统计用于超限告警。
+      else if (block?.type === 'image' && context?.config?.imageProcessing === true) images += 1;
     }
   }
   return { level, counts, kinds, hits, images };

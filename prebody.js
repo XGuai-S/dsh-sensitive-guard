@@ -260,9 +260,9 @@ export function interceptPayload(endpoint, payload, rules, contextFor, log, opti
 
   if (!isPromptEndpoint(endpoint)) return { handled: false };
 
-  // 含附件容器？用原地脱敏（只改 text 字段，保持对象身份，附件不受影响）。
-  // 纯文本消息走常规 sanitizeArgs（可重建，无附件引用风险）。
-  const hasAttachment = (() => {
+  // 图片功能关闭时：完全跳过附件/image 遍历，直接走常规 sanitizeArgs。
+  // sanitizeArgs 内部也会跳过附件容器，附件身份依旧安全；只是不再做图片相关检测。
+  const hasAttachment = options.imageProcessing === false ? false : (() => {
     const walk = (v, depth) => {
       if (depth > 8 || v === null || typeof v !== 'object') return false;
       if (Array.isArray(v)) return v.some((x) => walk(x, depth + 1));

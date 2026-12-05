@@ -68,6 +68,17 @@ export { detectBypassAttempt, userTextOf, BYPASS_KIND };
 export { SessionState, ResultAccumulator, GuardLogger, shouldAlertStreak };
 export { analyzeImages, applyReplacements };
 
+/**
+ * 图片功能是否启用 / Whether any image work is enabled.
+ *
+ * 图片总开关 imageProcessing=false 时，插件对图片零处理：不探测 OCR、不解码二维码、
+ * 不涂改/压缩、不遍历附件、不数图片、不打图片相关日志。只有显式开启
+ * imageProcessing=true 才恢复整条图片流水线。
+ */
+export function isImageFeatureEnabled(config) {
+  return config?.imageProcessing === true;
+}
+
 /** 拦截提示 / Refusal notice. */
 export const BLOCK_NOTICE = '【阻断拦截】检测到阻断类敏感内容，不写入 session';
 
@@ -251,8 +262,9 @@ export function apply(ctx, rawConfig) {
   };
 
   // ==================== OCR 探测 ====================
+  // 图片功能关闭时完全不探测 OCR，避免启动开销与「OCR就绪/不可用」日志。
   let ocrAvailable = false;
-  if (config.ocr) {
+  if (isImageFeatureEnabled(config) && config.ocr) {
     if (config.ocrMode === 'upstream') {
       logger.warn('风险提示 OCR 为上游模式，原图会外传至外部服务');
     }
@@ -305,6 +317,7 @@ export function apply(ctx, rawConfig) {
         try {
           const outcome = interceptPayload(endpoint, payload, rules, contextFor, (line) => logger.line(line), {
             diagnose: config.diagnoseTransport,
+            imageProcessing: isImageFeatureEnabled(config),
           });
           const nextPayload = outcome.handled ? outcome.payload : payload;
           return await original.call(this, endpoint, nextPayload, signal, peer);
@@ -370,11 +383,11 @@ export function apply(ctx, rawConfig) {
       // Default false: image-bearing messages pass through untouched so DSH keeps
       // their attachment handle; their text is masked later at the RPC pre-layer.
       // Only with imageProcessing=true does the image pipeline run.
-      const hasImage = decision.messages.some((message) => Array.isArray(message?.content)
-        && message.content.some((block) => block?.type === 'image'));
-      if (hasImage && !config.imageProcessing) {
-        logger.info('[user_input] imageProcessing=false，含图片消息直通（附件保护），图片不脱敏；文字由RPC前置层脱敏');
-        return decision;
+      // 图片功能关闭时：含图片消息直接放行，且不打任何图片相关日志（零图片感知）。
+      if (!isImageFeatureEnabled(config)) {
+        const hasImage = decision.messages.some((message) => Array.isArray(message?.content)
+          && message.content.some((block) => block?.type === 'image'));
+        if (hasImage) return decision;
       }
 
       // 绕过判定优先于脱敏：命中即拦截。
@@ -405,7 +418,11 @@ export function apply(ctx, rawConfig) {
       // 图片分析：OCR 文本走同一套分级规则，命中行涂改。
       // 仅在图片处理总开关开启时才执行（默认关闭，见 imageProcessing）。
       let finalMessages = scannedMessages;
-      if (hasImage && config.imageProcessing && config.ocr && ocrAvailable) {
+      const imageEnabled = isImageFeatureEnabled(config);
+      if (imageEnabled) {
+        const hasImage = decision.messages.some((message) => Array.isArray(message?.content)
+          && message.content.some((block) => block?.type === 'image'));
+        if (hasImage && config.ocr && ocrAvailable) {
         const analysis = await analyzeImages(decision.messages, {
           config,
           logger,
@@ -418,9 +435,10 @@ export function apply(ctx, rawConfig) {
           for (const line of analysis.found) totals.add(runSanitize(line.text, ocrRules, context));
           logger.warn(`OCR命中 图片内含敏感文字 ${analysis.found.length} 行`);
         }
-        const applied = applyReplacements(scannedMessages, analysis.replacements);
-        finalMessages = applied.messages;
-        if (applied.changed) totals.changed = true;
+          const applied = applyReplacements(scannedMessages, analysis.replacements);
+          finalMessages = applied.messages;
+          if (applied.changed) totals.changed = true;
+        }
       }
 
       // BLOCK 与 MASK 都只做清洗，任务继续。唯一的拦截已在上面的绕过判定。
@@ -497,7 +515,7 @@ export function apply(ctx, rawConfig) {
           publish({ ...verdict, level: verdict.level }, 'request_audit', JSON.stringify(verdict.counts));
           logger.warn('请求侧残余 请求体已冻结，未改写，仅告警');
         }
-        if (verdict.images > config.maxImagesPerTurn) {
+        if (isImageFeatureEnabled(config) && verdict.images > config.maxImagesPerTurn) {
           logger.warn(`放行-图片超限 本轮 ${verdict.images} 张，上限 ${config.maxImagesPerTurn}`);
         }
       }
